@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model community_posts {
+  id         String   @id(map: "PK_af0c0b33e03b933e3e48119f2e3") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  senderId   String   @db.VarChar
+  senderName String   @db.VarChar
+  helpType   String   @db.VarChar
+  details    String
+  status     String   @default("Active") @db.VarChar
+  createdAt  DateTime @default(now()) @db.Timestamp(6)
+}
+
+model family_group_members {
+  id            String        @id(map: "PK_9ca958a586521c245bbd01a1b8a") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  familyGroupId String        @db.Uuid
+  userId        String        @db.Uuid
+  role          String        @default("Member") @db.VarChar(50)
+  joinedAt      DateTime      @default(now()) @db.Timestamp(6)
+  family_groups family_groups @relation(fields: [familyGroupId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_44203482a401ea5b7e28a0ab083")
+  users         users         @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_8934a555584f23061d492328526")
+}
+
+model family_groups {
+  id                   String                 @id(map: "PK_9ffa60a1101000f92060115427c") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name                 String                 @db.VarChar(100)
+  inviteCode           String                 @unique(map: "UQ_3ed61bb6c1fb14b671f9a6438c3") @db.VarChar(10)
+  ownerId              String                 @db.Uuid
+  createdAt            DateTime               @default(now()) @db.Timestamp(6)
+  family_group_members family_group_members[]
+  users                users                  @relation(fields: [ownerId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_18d7777004ee8711cee6da12e79")
+  messages             messages[]
+}
+
+model messages {
+  id                               String         @id(map: "PK_18325f38ae6de43878487eff986") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  senderId                         String         @db.Uuid
+  receiverId                       String?        @db.Uuid
+  familyGroupId                    String?        @db.Uuid
+  content                          String
+  messageType                      String         @default("text") @db.VarChar(20)
+  isRead                           Boolean        @default(false)
+  createdAt                        DateTime       @default(now()) @db.Timestamp(6)
+  users_messages_senderIdTousers   users          @relation("messages_senderIdTousers", fields: [senderId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_2db9cf2b3ca111742793f6c37ce")
+  users_messages_receiverIdTousers users?         @relation("messages_receiverIdTousers", fields: [receiverId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_acf951a58e3b9611dd96ce89042")
+  family_groups                    family_groups? @relation(fields: [familyGroupId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_fa29ae99fc1416b90fbec3a5e32")
+}
+
+model sos_alerts {
+  id            String   @id(map: "PK_5c6f2f5f40ab2224315e007b9c4") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId        String   @db.Uuid
+  triggerType   String   @default("Manual Button") @db.VarChar(100)
+  latitude      Float?
+  longitude     Float?
+  locationLabel String   @default("Live GPS Coordinates Captured") @db.VarChar(250)
+  status        String   @default("ACTIVE") @db.VarChar(20)
+  createdAt     DateTime @default(now()) @db.Timestamp(6)
+  users         users    @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_987dacb5da4e789c321dd303f5b")
+}
+
+model users {
+  id                                  String                 @id(map: "PK_a3ffb1c0c8416b9fc6f907b7433") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  fullName                            String                 @db.VarChar(100)
+  email                               String                 @unique(map: "UQ_97672ac88f789774dd47f7c8be3") @db.VarChar(150)
+  phone                               String?                @db.VarChar(20)
+  password                            String                 @db.VarChar
+  role                                String                 @default("member") @db.VarChar
+  status                              String                 @default("Safe") @db.VarChar(30)
+  emergencyContact                    String?                @db.VarChar(30)
+  resetOtp                            String?                @db.VarChar(10)
+  resetOtpExpiry                      DateTime?              @db.Timestamp(6)
+  createdAt                           DateTime               @default(now()) @db.Timestamp(6)
+  updatedAt                           DateTime               @default(now()) @db.Timestamp(6)
+  isVerified                          Boolean                @default(false)
+  twoFactorNumber                     String?                @db.VarChar(10)
+  securityWord                        String?                @db.VarChar(50)
+  twoFactorExpiry                     DateTime?              @db.Timestamp(6)
+  family_group_members                family_group_members[]
+  family_groups                       family_groups[]
+  messages_messages_senderIdTousers   messages[]             @relation("messages_senderIdTousers")
+  messages_messages_receiverIdTousers messages[]             @relation("messages_receiverIdTousers")
+  sos_alerts                          sos_alerts[]
+}
